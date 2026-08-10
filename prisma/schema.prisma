@@ -1,0 +1,122 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Organization {
+  id          String      @id @default(uuid())
+  name        String
+  quotaLimit  Int         @default(100)
+  quotaUsed   Int         @default(0)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  members     OrgMember[]
+  workflows   Workflow[]
+
+  @@map("organizations")
+}
+
+model OrgMember {
+  id             String       @id @default(uuid())
+  orgId          String       @map("org_id")
+  organization   Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  userId         String       @map("user_id")
+  role           String       // 'owner', 'editor', 'viewer'
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  @@unique([orgId, userId])
+  @@map("org_members")
+}
+
+model Workflow {
+  id          String            @id @default(uuid())
+  orgId       String            @map("org_id")
+  organization Organization     @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  createdBy   String            @map("created_by")
+  createdAt   DateTime          @default(now()) @map("created_at")
+  updatedAt   DateTime          @updatedAt @map("updated_at")
+  steps       WorkflowStep[]
+  triggers    WorkflowTrigger[]
+  runs        WorkflowRun[]
+
+  @@map("workflows")
+}
+
+model WorkflowStep {
+  id          String       @id @default(uuid())
+  workflowId  String       @map("workflow_id")
+  workflow    Workflow     @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  name        String
+  type        String       // 'llm_call', 'http_request', 'db_write', 'notify', 'conditional_branch', 'approval_gate'
+  position    Int
+  config      String       @default("{}") // Store config as JSON string for SQLite
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+  stepRuns    StepRun[]
+
+  @@index([workflowId, position])
+  @@map("workflow_steps")
+}
+
+model WorkflowTrigger {
+  id          String       @id @default(uuid())
+  workflowId  String       @map("workflow_id")
+  workflow    Workflow     @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  type        String       // 'manual', 'webhook', 'scheduled', 'database_event'
+  config      String       @default("{}") // Store config as JSON string
+  createdAt   DateTime     @default(now()) @map("created_at")
+
+  @@map("workflow_triggers")
+}
+
+model WorkflowRun {
+  id          String       @id @default(uuid())
+  workflowId  String       @map("workflow_id")
+  workflow    Workflow     @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  status      String       // 'pending', 'running', 'paused', 'completed', 'failed'
+  startedAt   DateTime?    @map("started_at")
+  completedAt DateTime?    @map("completed_at")
+  createdBy   String       @map("created_by")
+  error       String?
+  createdAt   DateTime     @default(now()) @map("created_at")
+  stepRuns    StepRun[]
+
+  @@map("workflow_runs")
+}
+
+model StepRun {
+  id             String       @id @default(uuid())
+  workflowRunId  String       @map("workflow_run_id")
+  workflowRun    WorkflowRun  @relation(fields: [workflowRunId], references: [id], onDelete: Cascade)
+  workflowStepId String       @map("workflow_step_id")
+  workflowStep   WorkflowStep @relation(fields: [workflowStepId], references: [id], onDelete: Cascade)
+  status         String       // 'pending', 'running', 'paused', 'completed', 'failed'
+  input          String?      // Store JSON string
+  output         String?      // Store JSON string
+  error          String?
+  attemptCount   Int          @default(0) @map("attempt_count")
+  approvedBy     String?      @map("approved_by")
+  approvedAt     DateTime?    @map("approved_at")
+  startedAt      DateTime?    @map("started_at")
+  completedAt    DateTime?    @map("completed_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  @@map("step_runs")
+}
+
+model DbWriteLog {
+  id             String       @id @default(uuid())
+  workflowRunId  String       @map("workflow_run_id")
+  stepRunId      String       @map("step_run_id")
+  key            String
+  value          String
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  @@map("db_write_logs")
+}

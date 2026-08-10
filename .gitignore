@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.*
+.yarn/*
+
+# Testing & Builds
+coverage/
+dist/
+/build
+/out
+*.tsbuildinfo
+
+# Next.js
+.next/
+
+# Environment Variables
+.env
+.env.local
+.env.development
+.env.production
+.env.*.local
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# System Files
+.DS_Store
+*.pem
+
+# Vercel
+.vercel
+
+# SQLite local database files
+*.db
+*.db-journal
