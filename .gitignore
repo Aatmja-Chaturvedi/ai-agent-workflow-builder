@@ -38,3 +38,7 @@ yarn-error.log*
 # SQLite local database files
 *.db
 *.db-journal
+
+# Backup and temp files
+*.backup
+*.sqlite.prisma
