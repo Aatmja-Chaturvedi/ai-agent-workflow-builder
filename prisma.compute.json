@@ -1,0 +1,11 @@
+{
+  "region": "ap-southeast-1",
+  "app": {
+    "name": "ai-agent-workflow-builder",
+    "framework": "nextjs",
+    "httpPort": 3000,
+    "build": {
+      "command": "npm run build"
+    }
+  }
+}
